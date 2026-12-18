@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web Basics Quiz</title>
+<style>
+  /* ---------- Colors (change these to restyle the whole app) ---------- */
+  :root {
+    --bg: #14213d;
+    --card: #ffffff;
+    --text: #1d2433;
+    --muted: #5f6b7e;
+    --accent: #fca311;
+    --good: #1f9d8a;
+    --good-bg: #dff5f1;
+    --bad: #d62839;
+    --bad-bg: #fde4e7;
+    --line: #d9dee8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: var(--bg);
+    font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+    color: var(--text);
+  }
+  .card {
+    width: 100%;
+    max-width: 620px;
+    background: var(--card);
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.35);
+  }
+  .hidden { display: none; }
+  h1 { margin: 0 0 10px; font-size: 2rem; }
+  h2 { margin: 0 0 18px; font-size: 1.3rem; line-height: 1.4; }
+  p  { color: var(--muted); line-height: 1.6; }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    background: var(--bg);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 22px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .btn:hover { background: #22345c; }
+  .btn:focus-visible, .option:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- Top bar: progress, score, timer ---------- */
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: .95rem;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .time { font-size: 1.4rem; font-weight: bold; color: var(--text); min-width: 52px; text-align: right; }
+  .time.low { color: var(--bad); }
+  .timer-track { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin-bottom: 22px; }
+  .timer-bar { height: 100%; width: 100%; background: var(--accent); border-radius: 99px; }
+  .timer-bar.low { background: var(--bad); }
+
+  /* ---------- Answer options ---------- */
+  .options { display: grid; gap: 10px; }
+  .option {
+    text-align: left;
+    background: #fff;
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 1rem;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .option:hover:not(:disabled) { border-color: var(--accent); }
+  .option .key {
+    flex: none;
+    width: 26px; height: 26px;
+    border-radius: 6px;
+    background: var(--line);
+    font-size: .85rem; font-weight: bold;
+    display: grid; place-items: center;
+  }
+  .option:disabled { cursor: default; }
+  .option.correct { border-color: var(--good); background: var(--good-bg); }
+  .option.wrong   { border-color: var(--bad);  background: var(--bad-bg); }
+  .option.wrong, .shake { animation: shake .3s; }
+  @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+  @media (prefers-reduced-motion: reduce) { .option.wrong { animation: none; } }
+
+  .feedback { min-height: 26px; margin: 16px 0 6px; font-weight: bold; }
+  .feedback.good { color: var(--good); }
+  .feedback.bad  { color: var(--bad); }
+
+  /* ---------- Results ---------- */
+  .big-score { font-size: 3.2rem; font-weight: bold; margin: 6px 0; }
+  .review { list-style: none; padding: 0; margin: 16px 0 22px; }
+  .review li { padding: 9px 0; border-top: 1px solid var(--line); font-size: .95rem; display: flex; gap: 10px; }
+  .review .mark { font-weight: bold; flex: none; width: 22px; }
+  .review .ok { color: var(--good); }
+  .review .no { color: var(--bad); }
+</style>
+</head>
+<body>
+
+<main class="card">
+
+  <!-- START SCREEN -->
+  <section id="start-screen">
+    <h1>Web Basics Quiz</h1>
+    <p>8 questions about HTML, CSS and JavaScript. You get 15 seconds for each question. Pick an answer by clicking it or pressing 1, 2, 3 or 4.</p>
+    <button class="btn" id="start-btn">Start quiz</button>
+  </section>
+
+  <!-- QUESTION SCREEN -->
+  <section id="quiz-screen" class="hidden">
+    <div class="top">
+      <span id="progress">Question 1 of 8</span>
+      <span id="score-live">Score: 0</span>
+      <span class="time" id="time">15</span>
+    </div>
+    <div class="timer-track"><div class="timer-bar" id="timer-bar"></div></div>
+
+    <h2 id="question-text"></h2>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback" aria-live="polite"></div>
+    <button class="btn hidden" id="next-btn">Next question</button>
+  </section>
+
+  <!-- RESULT SCREEN -->
+  <section id="result-screen" class="hidden">
+    <h1>Quiz complete</h1>
+    <div class="big-score" id="final-score"></div>
+    <p id="final-message"></p>
+    <ul class="review" id="review"></ul>
+    <button class="btn" id="restart-btn">Try again</button>
+  </section>
+
+</main>
+
+<script>
+  // ---------- 1. THE QUESTIONS ----------
+  // "answer" is the position of the correct option (0 = first, 1 = second ...)
+  const questions = [
+    { text: "Which HTML tag makes the biggest heading?",
+      options: ["<h6>", "<h1>", "<head>", "<title>"], answer: 1 },
+    { text: "Which CSS property changes the color of text?",
+      options: ["font-style", "text-color", "color", "background"], answer: 2 },
+    { text: "Which JavaScript method finds an element by its id?",
+      options: ["getElementById()", "findId()", "selectId()", "queryName()"], answer: 0 },
+    { text: "What does DOM stand for?",
+      options: ["Data Order Model", "Document Object Model", "Display Output Method", "Digital Online Markup"], answer: 1 },
+    { text: "Which keyword creates a variable that cannot be reassigned?",
+      options: ["var", "let", "set", "const"], answer: 3 },
+    { text: "Which function runs code again and again after a set time?",
+      options: ["setTimeout()", "setInterval()", "repeatNow()", "loopTimer()"], answer: 1 },
+    { text: "Which event fires when a user clicks a button?",
+      options: ["press", "tap", "click", "select"], answer: 2 },
+    { text: "Which symbol starts a CSS class selector?",
+      options: [".", "#", "*", "&"], answer: 0 }
+  ];
+
+  const TIME_PER_QUESTION = 15; // seconds
+
+  // ---------- 2. GRAB THE PAGE ELEMENTS ----------
+  const startScreen  = document.getElementById("start-screen");
+  const quizScreen   = document.getElementById("quiz-screen");
+  const resultScreen = document.getElementById("result-screen");
+  const progressEl   = document.getElementById("progress");
+  const scoreLiveEl  = document.getElementById("score-live");
+  const timeEl       = document.getElementById("time");
+  const timerBar     = document.getElementById("timer-bar");
+  const questionEl   = document.getElementById("question-text");
+  const optionsEl    = document.getElementById("options");
+  const feedbackEl   = document.getElementById("feedback");
+  const nextBtn      = document.getElementById("next-btn");
+
+  // ---------- 3. THE QUIZ'S MEMORY ----------
+  let current = 0;      // which question we are on
+  let score = 0;        // how many correct so far
+  let timeLeft = 0;     // seconds left on the clock
+  let timerId = null;   // the timer, so we can stop it
+  let answered = false; // has the player answered this question?
+  let results = [];     // "right", "wrong" or "late" for each question
+
+  // ---------- 4. SHOW ONE SCREEN AT A TIME ----------
+  function showScreen(screen) {
+    [startScreen, quizScreen, resultScreen].forEach(s => s.classList.add("hidden"));
+    screen.classList.remove("hidden");
+  }
+
+  // ---------- 5. START / RESTART ----------
+  function startQuiz() {
+    current = 0;
+    score = 0;
+    results = [];
+    showScreen(quizScreen);
+    showQuestion();
+  }
+
+  // ---------- 6. SHOW A QUESTION ----------
+  function showQuestion() {
+    answered = false;
+    const q = questions[current];
+
+    progressEl.textContent = "Question " + (current + 1) + " of " + questions.length;
+    scoreLiveEl.textContent = "Score: " + score;
+    questionEl.textContent = q.text;
+    feedbackEl.textContent = "";
+    feedbackEl.className = "feedback";
+    nextBtn.classList.add("hidden");
+    optionsEl.innerHTML = "";
+
+    // build one button per option
+    q.options.forEach((optionText, index) => {
+      const btn = document.createElement("button");
+      btn.className = "option";
+      btn.innerHTML = '<span class="key">' + (index + 1) + "</span>";
+      const label = document.createElement("span");
+      label.textContent = optionText; // textContent so tags like <h1> show as text
+      btn.appendChild(label);
+      btn.addEventListener("click", () => selectAnswer(index));
+      optionsEl.appendChild(btn);
+    });
+
+    startTimer();
+  }
+
+  // ---------- 7. THE COUNTDOWN TIMER ----------
+  function startTimer() {
+    clearInterval(timerId);
+    timeLeft = TIME_PER_QUESTION;
+    timeEl.textContent = timeLeft;
+    timeEl.classList.remove("low");
+    timerBar.classList.remove("low");
+
+    // reset the bar to full, then let it shrink smoothly over 15 seconds
+    timerBar.style.transition = "none";
+    timerBar.style.width = "100%";
+    void timerBar.offsetWidth; // forces the browser to apply the reset first
+    timerBar.style.transition = "width " + TIME_PER_QUESTION + "s linear";
+    timerBar.style.width = "0%";
+
+    // every 1000 milliseconds (1 second) this function runs
+    timerId = setInterval(() => {
+      timeLeft--;
+      timeEl.textContent = timeLeft;
+      if (timeLeft <= 5) {
+        timeEl.classList.add("low");
+        timerBar.classList.add("low");
+      }
+      if (timeLeft <= 0) {
+        timeUp();
+      }
+    }, 1000);
+  }
+
+  function stopTimer() {
+    clearInterval(timerId);
+    // freeze the bar where it is
+    const widthNow = getComputedStyle(timerBar).width;
+    timerBar.style.transition = "none";
+    timerBar.style.width = widthNow;
+  }
+
+  // ---------- 8. WHEN THE PLAYER PICKS AN ANSWER ----------
+  function selectAnswer(chosenIndex) {
+    if (answered) return; // ignore extra clicks
+    answered = true;
+    stopTimer();
+
+    const correctIndex = questions[current].answer;
+    const buttons = optionsEl.querySelectorAll(".option");
+
+    buttons.forEach(b => b.disabled = true);
+    buttons[correctIndex].classList.add("correct");
+
+    if (chosenIndex === correctIndex) {
+      score++;
+      results.push("right");
+      feedbackEl.textContent = "Correct! Well done.";
+      feedbackEl.className = "feedback good";
+    } else {
+      results.push("wrong");
+      buttons[chosenIndex].classList.add("wrong");
+      feedbackEl.textContent = "Not quite. The right answer is highlighted in green.";
+      feedbackEl.className = "feedback bad";
+    }
+
+    scoreLiveEl.textContent = "Score: " + score;
+    showNextButton();
+  }
+
+  // ---------- 9. WHEN TIME RUNS OUT ----------
+  function timeUp() {
+    answered = true;
+    stopTimer();
+    results.push("late");
+
+    const buttons = optionsEl.querySelectorAll(".option");
+    buttons.forEach(b => b.disabled = true);
+    buttons[questions[current].answer].classList.add("correct");
+
+    feedbackEl.textContent = "Time is up! The right answer is highlighted in green.";
+    feedbackEl.className = "feedback bad";
+    showNextButton();
+  }
+
+  // ---------- 10. NEXT QUESTION OR FINISH ----------
+  function showNextButton() {
+    nextBtn.textContent = current === questions.length - 1 ? "See my result" : "Next question";
+    nextBtn.classList.remove("hidden");
+    nextBtn.focus();
+  }
+
+  function goNext() {
+    current++;
+    if (current < questions.length) {
+      showQuestion();
+    } else {
+      showResult();
+    }
+  }
+
+  // ---------- 11. FINAL RESULT ----------
+  function showResult() {
+    showScreen(resultScreen);
+    const total = questions.length;
+    const percent = Math.round((score / total) * 100);
+
+    document.getElementById("final-score").textContent = score + " / " + total + " (" + percent + "%)";
+
+    let message;
+    if (percent === 100)      message = "Perfect score! You really know your basics.";
+    else if (percent >= 75)   message = "Great job! Just a little more practice.";
+    else if (percent >= 50)   message = "Good effort. Review the ones you missed below.";
+    else                      message = "Keep practising. You will get better each time.";
+    document.getElementById("final-message").textContent = message;
+
+    // list every question with a tick or cross
+    const review = document.getElementById("review");
+    review.innerHTML = "";
+    questions.forEach((q, i) => {
+      const li = document.createElement("li");
+      const mark = document.createElement("span");
+      mark.className = "mark " + (results[i] === "right" ? "ok" : "no");
+      mark.textContent = results[i] === "right" ? "\u2713" : "\u2717";
+      const text = document.createElement("span");
+      let line = q.text + " Answer: " + q.options[q.answer];
+      if (results[i] === "late") line += " (ran out of time)";
+      text.textContent = line;
+      li.appendChild(mark);
+      li.appendChild(text);
+      review.appendChild(li);
+    });
+  }
+
+  // ---------- 12. BUTTONS AND KEYBOARD ----------
+  document.getElementById("start-btn").addEventListener("click", startQuiz);
+  document.getElementById("restart-btn").addEventListener("click", startQuiz);
+  nextBtn.addEventListener("click", goNext);
+
+  // press 1, 2, 3 or 4 to answer
+  document.addEventListener("keydown", (e) => {
+    if (quizScreen.classList.contains("hidden") || answered) return;
+    const n = parseInt(e.key, 10);
+    if (n >= 1 && n <= questions[current].options.length) {
+      selectAnswer(n - 1);
+    }
+  });
+</script>
+</body>
+</html>
